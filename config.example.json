@@ -1,0 +1,45 @@
+{
+  "port": 5007,
+  "plz": "00000",
+  "ort": "Musterstadt",
+  "laeden": [
+    "markt-nord",
+    "markt-sued",
+    "markt-west"
+  ],
+  "laeden_nonfood": [
+    "drogerie-eins"
+  ],
+  "gerichte_pro_woche": 4,
+  "max_laeden": 2,
+  "laden_aufschlag": 3.0,
+  "personen": 2,
+  "essens_wuensche": "",
+  "immer_vorrat": [
+    "Nudeln",
+    "Reis",
+    "Tomatenmark",
+    "Passierte Tomaten",
+    "Dosentomaten",
+    "Kokosmilch",
+    "Linsen",
+    "Kichererbsen",
+    "Mehl",
+    "Haferflocken",
+    "Olivenöl",
+    "Sojasauce",
+    "Gemüsebrühe",
+    "Thunfisch",
+    "Kidneybohnen",
+    "Mais"
+  ],
+  "auto_aktualisieren": true,
+  "ki_modus": "auto",
+  "claude_befehl": "claude",
+  "claude_modell": "claude-sonnet-5-6",
+  "push_stunde": 9,
+  "ntfy_server": "https://ntfy.sh",
+  "ntfy_topic": "",
+  "ntfy_token": "",
+  "app_url": "http://localhost:5007"
+}

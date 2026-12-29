@@ -1,0 +1,9 @@
+# Eigene Daten und Einstellungen
+config.json
+*.db
+*.db-wal
+*.db-shm
+bilder/
+
+.venv/
+__pycache__/
