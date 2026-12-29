@@ -70,7 +70,7 @@ Gegenprobe mit Sonnet 5.6 und neuem Prompt, je drei Läufe, ohne die unveränder
 - Die Testfotos sind gezeichnet, auch die Handschrift ist eine Schriftart.
 - Die App kontrolliert Ladenlimit und Mindestzahl der Angebote nicht selbst, sie verlässt sich auf die KI.
 
-Alle Antworten stehen in `ki_pruefung/ergebnisse/`.
+Zusammenfassung der Erkenntnisse und alle Antworten: [`ki_pruefung/ergebnisse/`](ki_pruefung/ergebnisse/README.md).
 
 ## Starten
 
