@@ -101,4 +101,23 @@ app.JOBS["t"] = {"id": "t", "art": "ki_rezepte", "status": "laeuft", "text": "",
 j = c.get("/api/job/t").json
 assert j["fortschritt"] == 50 and "noch etwa 50 Sekunden" in j["text"], j
 assert c.get("/api/status").json["config"]["eigene_laeden"]
-print("OK: Suche, Vorrat, Preiswächter, Einkaufsliste")
+
+# KI-Vorschläge: Die App rechnet die Vorgaben nach
+import json  # noqa: E402
+app.x("DELETE FROM angebote")
+for nr, laden in enumerate(("Markt Nord", "Markt Süd"), 1):
+    app.x("INSERT INTO angebote VALUES(?,'manuell',?,?,?,'','500 g',1,2,'',?,?,'',0,0,?)",
+          (f"a{nr}", laden.lower(), laden, f"Produkt {nr}", tag(-1), tag(3), app.jetzt()))
+
+
+def ki_antwort(*nummern):
+    app.ki = lambda prompt: json.dumps({"rezepte": [{"titel": "Topf", "zutaten": [{"name": f"Zutat {n}", "angebot": n} for n in nummern]}]})
+    return lambda n, laeden: app.ki_rezepte_job({}, n, laeden, "")["hinweise"]
+
+
+assert ki_antwort("1", "2")(1, 2) == []
+assert ki_antwort("1", "2")(1, 1) == ["Braucht 2 Läden, eingestellt ist höchstens einer."]
+assert ki_antwort("1", "1")(1, 2) == ["Weniger als zwei Angebote genutzt: Topf."]  # dasselbe Angebot zählt einmal
+assert ki_antwort("1", "2", "99")(1, 2) == ["Angebot nicht gefunden, bitte Preis selbst prüfen: Zutat 99."]
+assert ki_antwort("1", "2", None)(2, 2) == ["1 statt 2 Vorschläge erhalten."]
+print("OK: Suche, Vorrat, Preiswächter, Einkaufsliste, KI-Vorgaben")

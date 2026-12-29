@@ -14,7 +14,9 @@ Stand 29.12.2026, gemessen über Claude Code mit Sonnet 5.6 und Haiku 5.5.
 4. **Auch Prüfungen haben Fehler.** Alle sechs übrigen Fehlschläge, und damit alle bei Sonnet, waren Fehlalarme aus drei
    Prüfregeln. Aufgefallen ist das erst beim Lesen der Antworten, nicht an der Quote.
 5. **Bei unerfüllbaren Vorgaben schweigt die KI.** Sind höchstens ein Laden und zwei Angebote je Rezept nicht zugleich
-   möglich, hält Sonnet das Ladenlimit ein und nutzt nur ein Angebot. Die App weist darauf nicht hin.
+   möglich, hält Sonnet das Ladenlimit ein und nutzt nur ein Angebot. Die App wies darauf nicht hin.
+   Inzwischen rechnet sie die Vorgaben selbst nach und zeigt Abweichungen an. Mit den 140 gespeicherten Rezept-Antworten
+   geprüft: Hinweis bei allen 13 unerfüllbaren Fällen, bei keinem der 127 übrigen.
 
 ## Messungen
 
@@ -35,4 +37,4 @@ unter `hinweis`.
 
 - Größere Stichproben, vor allem für den Fall mit der versteckten Anweisung
 - Echte Handschrift und echte Fotos statt gezeichneter Bilder
-- Ladenlimit und Mindestzahl der Angebote zusätzlich in der App prüfen und Abweichungen anzeigen
+- Wünsche wie „vegan“ oder „ohne Erdnüsse“ auch im Betrieb prüfen, nicht nur im Test

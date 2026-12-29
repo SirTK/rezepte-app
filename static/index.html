@@ -57,7 +57,7 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;background:var(--chip)}
 .badge.ok{background:var(--ok2);color:var(--ok)}
 .badge.acc{background:var(--acc2);color:var(--acc)}
-.badge.warn{color:var(--warn)}
+.badge.warn,b.warn{color:var(--warn)}
 .price{font-weight:700;font-size:17px}
 .old{text-decoration:line-through;color:var(--muted);font-size:13px;margin-left:4px}
 .thumb{width:62px;height:62px;border-radius:10px;object-fit:cover;background:var(--chip);flex:none}
@@ -251,7 +251,7 @@ async function kiRezepte(){
   });
 }
 function kiListe(k,neu){
-  return `${neu?`<h2>✨ ${k.rezepte.length} neue Vorschläge</h2>`:""}<div class="small muted" style="margin:6px 2px">Vorschläge vom ${datum(k.erstellt.slice(0,10))} · Läden: ${k.laeden.map(esc).join(", ")||"–"}</div>`+
+  return `${neu?`<h2>✨ ${k.rezepte.length} neue Vorschläge</h2>`:""}<div class="small muted" style="margin:6px 2px">Vorschläge vom ${datum(k.erstellt.slice(0,10))} · Läden: ${k.laeden.map(esc).join(", ")||"–"}</div>${(k.hinweise||[]).length?`<div class="card small"><b class="warn">⚠️ Nicht alle Vorgaben erfüllt</b>${k.hinweise.map(t=>`<div style="margin-top:4px">${esc(t)}</div>`).join("")}</div>`:""}`+
   k.rezepte.map(r=>`<div class="card"><div class="row"><div class="grow"><b>${esc(r.titel)}</b><div class="small muted">${r.zeit} Min · ${r.portionen} Port.${r.spar?` · <span class="badge ok">−${eur(r.spar)}</span>`:""}</div></div></div>
     ${r.warum?`<div class="small" style="margin-top:4px">${esc(r.warum)}</div>`:""}
     <details><summary>Zutaten & Zubereitung</summary>

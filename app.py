@@ -714,6 +714,21 @@ def naechster_samstag():
     return (d + dt.timedelta(days=(5 - d.weekday()) % 7)).isoformat()
 
 
+def ki_hinweise(vorschlaege, laeden, n, max_l, unbekannt):
+    """Vorgaben nachrechnen, statt sich auf die KI zu verlassen. Abweichungen werden angezeigt, nicht verworfen."""
+    aus = []
+    if len(vorschlaege) != n:
+        aus.append(f"{len(vorschlaege)} statt {n} Vorschläge erhalten.")
+    if len(laeden) > max_l:
+        aus.append(f"Braucht {len(laeden)} Läden, eingestellt {'ist höchstens einer' if max_l == 1 else f'sind höchstens {max_l}'}.")
+    wenige = [v["titel"] for v in vorschlaege if len({z["angebot"]["id"] for z in v["zutaten"] if z["angebot"]}) < 2]
+    if wenige:
+        aus.append("Weniger als zwei Angebote genutzt: " + ", ".join(wenige) + ".")
+    if unbekannt:
+        aus.append("Angebot nicht gefunden, bitte Preis selbst prüfen: " + ", ".join(unbekannt) + ".")
+    return aus
+
+
 def ki_rezepte_job(job, n, max_l, wunsch):
     cfg = config_laden()
     angebote = aktuelle_angebote()
@@ -763,13 +778,16 @@ ANGEBOTE:
     beginn = time.time()
     daten = json_aus(ki(prompt))
     kv_set("ki_dauer", round(0.6 * job["dauer"] + 0.4 * (time.time() - beginn)))
-    vorschlaege = []
+    vorschlaege, unbekannt = [], []
     for r in (daten.get("rezepte") if isinstance(daten, dict) else daten) or []:
         zut = []
         for z in r.get("zutaten") or []:
             if isinstance(z, str):
                 z = {"name": z}
-            o = index.get(str(z.get("angebot") or "").strip())
+            nr = str(z.get("angebot") or "").strip()
+            o = index.get(nr)
+            if nr and not o:
+                unbekannt.append(str(z.get("name") or ""))
             zut.append({"menge": str(z.get("menge") or ""), "einheit": str(z.get("einheit") or ""),
                         "name": str(z.get("name") or ""), "such": str(z.get("such") or ""),
                         "angebot": angebot_kurz(o) if o else None})
@@ -782,7 +800,8 @@ ANGEBOTE:
         v["spar"] = round(sum((z["angebot"]["alt_preis"] or z["angebot"]["preis"]) - z["angebot"]["preis"]
                               for z in v["zutaten"] if z["angebot"]), 2)
     laeden = sorted({z["angebot"]["laden_name"] for v in vorschlaege for z in v["zutaten"] if z["angebot"]})
-    erg = {"laeden": laeden, "rezepte": vorschlaege, "erstellt": jetzt()}
+    erg = {"laeden": laeden, "rezepte": vorschlaege, "erstellt": jetzt(),
+           "hinweise": ki_hinweise(vorschlaege, laeden, n, max_l, unbekannt)}
     kv_set("ki_vorschlaege", erg)
     return erg
 

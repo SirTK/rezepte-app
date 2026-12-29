@@ -5,6 +5,12 @@ Dazu gehören Wochenplan, Einkaufsliste, Vorrat mit Ablaufdatum und Rezepte aus 
 
 Dies ist eine bereinigte Kopie einer privat genutzten App. Läden und Angebote sind erfunden.
 
+| Angebote | KI-Vorschläge | Hinweis bei verletzten Vorgaben |
+|---|---|---|
+| <img src="screenshots/angebote.png" width="250" alt="Liste der Angebote mit Rabatt und passenden Rezepten"> | <img src="screenshots/ki.png" width="250" alt="Von der KI erfundene Rezepte mit Ersparnis"> | <img src="screenshots/hinweis.png" width="250" alt="Warnung, dass Rezepte weniger als zwei Angebote nutzen"> |
+
+Die Rezepte auf den Bildern sind echte KI-Antworten auf erfundene Angebote.
+
 ## Wie es entstanden ist
 
 Idee, gewünschte Funktionen und Vorgaben stammen von mir. Den Code, auch die erste Fassung und die KI-Prüfung,
@@ -28,6 +34,8 @@ Die App ruft Claude Code auf (`claude -p`) und verlangt eine Antwort als JSON. Z
 - ein Rezept vom Foto auslesen
 
 Die KI nennt nur die Nummer eines Angebots. Preis und Laden setzt die App aus ihrer Datenbank ein.
+Danach rechnet sie die Vorgaben selbst nach: Anzahl der Rezepte, Ladenlimit, mindestens zwei Angebote je Rezept und
+unbekannte Angebotsnummern. Abweichungen zeigt sie an.
 
 ## KI-Prüfung
 
@@ -68,7 +76,8 @@ Gegenprobe mit Sonnet 5.6 und neuem Prompt, je drei Läufe, ohne die unveränder
 - Die Stichproben sind klein. Zehn von zehn heißt nicht, dass der Fehler nie mehr auftritt.
 - Geprüft werden Regeln, nicht ob ein Gericht schmeckt. Für Allergiker ersetzt das nicht den Blick aufs Etikett.
 - Die Testfotos sind gezeichnet, auch die Handschrift ist eine Schriftart.
-- Die App kontrolliert Ladenlimit und Mindestzahl der Angebote nicht selbst, sie verlässt sich auf die KI.
+- Ob Wünsche wie „vegan“ oder „ohne Erdnüsse“ erfüllt sind, prüfen nur diese Tests. Im Betrieb verlässt sich die App
+  dabei auf die KI.
 
 Zusammenfassung der Erkenntnisse und alle Antworten: [`ki_pruefung/ergebnisse/`](ki_pruefung/ergebnisse/README.md).
 
