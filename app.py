@@ -496,6 +496,13 @@ def rezept_kurz(r, b):
             **{k: b[k] for k in ("treffer", "n", "spar", "kosten", "score")}, "angebote": b["details"]}
 
 
+def plan_summe(rezepte):
+    """Ersparnis und Kosten eines Plans. Ein Angebot, das mehrere Rezepte nutzen, zählt nur einmal."""
+    packungen = {d["angebot"]["id"]: d["angebot"] for r in rezepte for d in r["angebote"]}.values()
+    return {"spar": round(sum(max(0, (o["alt_preis"] or o["preis"]) - o["preis"]) for o in packungen), 2),
+            "kosten": round(sum(o["preis"] for o in packungen), 2)}
+
+
 def laden_namen(angebote):
     return {o["laden"]: o["laden_name"] for o in angebote}
 
@@ -527,10 +534,9 @@ def plan_optionen(n, max_l, nur_fav, ausschluss=()):
                 continue
             gesamt = sum(b["score"] for b, _ in top)
             if beste is None or gesamt > beste["gesamt"]:
+                rezepte = [rezept_kurz(r, b) for b, r in top]
                 beste = {"k": k, "laeden": [{"key": l, "name": namen[l]} for l in sorted(S, key=lambda l: namen[l])],
-                         "gesamt": round(gesamt, 2), "spar": round(sum(b["spar"] for b, _ in top), 2),
-                         "kosten": round(sum(b["kosten"] for b, _ in top), 2),
-                         "rezepte": [rezept_kurz(r, b) for b, r in top]}
+                         "gesamt": round(gesamt, 2), **plan_summe(rezepte), "rezepte": rezepte}
         if beste:
             optionen.append(beste)
     aufschlag = float(cfg.get("laden_aufschlag") or 0)
@@ -553,8 +559,7 @@ def plan_anzeigen():
     S = set(plan["laeden"])
     aus = [rezept_kurz(r, bewerten(r, S)) for r in rez]
     return {"laeden": [{"key": l, "name": namen.get(l, l)} for l in plan["laeden"]],
-            "rezepte": aus, "erstellt": plan.get("erstellt"),
-            "spar": round(sum(r["spar"] for r in aus), 2), "kosten": round(sum(r["kosten"] for r in aus), 2)}
+            "rezepte": aus, "erstellt": plan.get("erstellt"), **plan_summe(aus)}
 
 
 # ───────────────────────── KI ─────────────────────────

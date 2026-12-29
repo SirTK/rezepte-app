@@ -5,11 +5,12 @@ Dazu gehören Wochenplan, Einkaufsliste, Vorrat mit Ablaufdatum und Rezepte aus 
 
 Dies ist eine bereinigte Kopie einer privat genutzten App. Läden und Angebote sind erfunden.
 
-| Angebote | KI-Vorschläge | Hinweis bei verletzten Vorgaben |
-|---|---|---|
-| <img src="screenshots/angebote.png" width="250" alt="Liste der Angebote mit Rabatt und passenden Rezepten"> | <img src="screenshots/ki.png" width="250" alt="Von der KI erfundene Rezepte mit Ersparnis"> | <img src="screenshots/hinweis.png" width="250" alt="Warnung, dass Rezepte weniger als zwei Angebote nutzen"> |
+| Wochenplan | Angebote | KI-Vorschläge | Hinweis bei verletzten Vorgaben |
+|---|---|---|---|
+| <img src="screenshots/plan.png" width="200" alt="Wochenplan mit Ersparnis und Angeboten je Rezept"> | <img src="screenshots/angebote.png" width="200" alt="Liste der Angebote mit Rabatt und passenden Rezepten"> | <img src="screenshots/ki.png" width="200" alt="Von der KI erfundene Rezepte mit Ersparnis"> | <img src="screenshots/hinweis.png" width="200" alt="Warnung, dass Rezepte weniger als zwei Angebote nutzen"> |
 
-Die Rezepte auf den Bildern sind echte KI-Antworten auf erfundene Angebote.
+Alle Angebote sind erfunden. Der Wochenplan nutzt die mitgelieferten Rezepte, die beiden rechten Bilder zeigen echte
+KI-Antworten.
 
 ## Wie es entstanden ist
 

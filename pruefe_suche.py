@@ -120,4 +120,16 @@ assert ki_antwort("1", "2")(1, 1) == ["Braucht 2 Läden, eingestellt ist höchst
 assert ki_antwort("1", "1")(1, 2) == ["Weniger als zwei Angebote genutzt: Topf."]  # dasselbe Angebot zählt einmal
 assert ki_antwort("1", "2", "99")(1, 2) == ["Angebot nicht gefunden, bitte Preis selbst prüfen: Zutat 99."]
 assert ki_antwort("1", "2", None)(2, 2) == ["1 statt 2 Vorschläge erhalten."]
-print("OK: Suche, Vorrat, Preiswächter, Einkaufsliste, KI-Vorgaben")
+
+# Wochenplan: Dieselbe Packung in zwei Rezepten zählt bei Ersparnis und Kosten einmal
+app.x("DELETE FROM angebote")
+app.x("DELETE FROM rezepte")
+for nr, (produkt, preis, alt) in enumerate((("Paprika", 1.5, 2.5), ("Feta", 1, 1.5)), 1):
+    app.x("INSERT INTO angebote VALUES(?,'manuell','markt','Markt',?,'','500 g',?,?,'',?,?,'',0,0,?)",
+          (f"p{nr}", produkt, preis, alt, tag(-1), tag(3), app.jetzt()))
+ids = [app.rezept_speichern({"titel": t, "zutaten": [{"name": n} for n in z]}) for t, z in (("A", ["Paprika", "Feta"]), ("B", ["Paprika"]))]
+p = c.post("/api/plan", json={"laeden": ["markt"], "rezepte": ids}).json
+assert (p["spar"], p["kosten"], [r["spar"] for r in p["rezepte"]]) == (1.5, 2.5, [1.5, 1]), p
+o = c.post("/api/plan/berechnen", json={"n": 2, "max_laeden": 1}).json[0]
+assert (o["spar"], o["kosten"], len(o["rezepte"])) == (1.5, 2.5, 2), o
+print("OK: Suche, Vorrat, Preiswächter, Einkaufsliste, KI-Vorgaben, Wochenplan")
