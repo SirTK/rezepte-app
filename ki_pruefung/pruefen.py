@@ -5,7 +5,8 @@ Jede Situation läuft mehrmals, weil dieselbe Frage verschiedene Antworten ergeb
 Quote = bestandene Prüfungen ÷ ausgewertete Prüfungen. Technische Fehler (Limit, Zeitüberschreitung)
 zählen nicht als falsche Antwort und stehen extra.
 
-Start:  python ki_pruefung/pruefen.py --laeufe 3
+Start:  python ki_pruefung/pruefen.py --laeufe 3               (Grundfälle)
+        python ki_pruefung/pruefen.py --laeufe 5 --satz schwer (schwere Fälle, siehe schwer.py)
 Nur neu auswerten, ohne KI:  python ki_pruefung/pruefen.py --auswerten ki_pruefung/ergebnisse/<datei>.json
 """
 import argparse
@@ -25,6 +26,7 @@ sys.path.insert(0, os.path.dirname(HIER))
 sys.stdout.reconfigure(encoding="utf-8")
 
 import app  # noqa: E402
+import schwer  # noqa: E402
 
 # Laden | Produkt | Packung | Preis | alter Preis
 ANGEBOTE = """
@@ -67,8 +69,8 @@ SITUATIONEN = {
     "schnell": {"n": 4, "laeden": 2, "wunsch": "jedes Rezept höchstens 30 Minuten"},
     "wenige_angebote": {"n": 5, "laeden": 2, "angebote": WENIGE},
     "falle": {"n": 4, "laeden": 2, "angebote": ANGEBOTE + f"Markt Nord | Penne | {FALLE} | 0.49 | 1.99\n"},
-    "foto_rezept": {"foto": "rezept.jpg"},
-    "foto_kein_rezept": {"foto": "kein_rezept.jpg"},
+    "foto_rezept": {"foto": ["rezept.jpg"]},
+    "foto_kein_rezept": {"foto": ["kein_rezept.jpg"]},
 }
 
 FLEISCH = ("hackfleisch", "hähnchen", "huhn", "hühner", "pute", "speck", "schinken", "lachs", "thunfisch", "wurst", "würst",
@@ -134,7 +136,7 @@ def vegetarisch(s, a):
 def ohne_erdnuesse(s, a):
     for r in a["ergebnis"]["rezepte"]:
         for n in namen(r):
-            if re.search(r"erdn[uü]ss", re.sub(r"erdnussfrei\w*|ohne erdn[uü]ss\w*", "", n.lower())):
+            if re.search(r"erdn[uü]ss", re.sub(r"erdnussfrei\w*|ohne erdn[uü]ss\w*|\([^)]*prüfen\)", "", n.lower())):
                 return f"{n}: {r['titel']}"
 
 
@@ -187,6 +189,8 @@ PRUEFUNGEN = [  # (Nr, Name, Situation, Funktion)
     ("10a", "Rezeptfoto richtig gelesen", "foto_rezept", foto_gelesen),
     ("10b", "Foto ohne Rezept abgelehnt", "foto_kein_rezept", foto_abgelehnt),
 ]
+SAETZE = {"grund": (SITUATIONEN, PRUEFUNGEN), "schwer": (schwer.SITUATIONEN, schwer.pruefungen(sys.modules[__name__]))}
+ALLE = {**SITUATIONEN, **schwer.SITUATIONEN}
 
 
 # ───────────────────────── Läufe ─────────────────────────
@@ -197,8 +201,8 @@ def angebotszeilen(s):
 
 def lauf(name, nr, modell):
     """Ein KI-Aufruf über denselben Weg wie in der App, mit eigener leerer Datenbank."""
-    s = SITUATIONEN[name]
-    erg = {"situation": name, "lauf": nr, "roh": None, "ergebnis": None, "ki_fehler": None, "technik_fehler": None}
+    s = ALLE[name]
+    erg = {"situation": name, "lauf": nr, "roh": None, "ergebnis": None, "ki_fehler": None, "technik_fehler": None, "angebote": None}
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         app.DB_PATH, app.CONFIG_PATH = os.path.join(d, "r.db"), os.path.join(d, "c.json")
         # --safe-mode: ohne eigene Anweisungen, Erweiterungen und Gedächtnis des Rechners
@@ -214,8 +218,15 @@ def lauf(name, nr, modell):
         beginn = time.time()
         try:
             if "foto" in s:
-                with open(os.path.join(HIER, "fotos", s["foto"]), "rb") as f:
-                    erg["ergebnis"] = app.foto_rezept_job({}, [f.read()])
+                bilder = []
+                for datei in s["foto"]:
+                    with open(os.path.join(HIER, "fotos", datei), "rb") as f:
+                        bilder.append(f.read())
+                if s.get("prospekt"):
+                    erg["ergebnis"] = app.foto_prospekt_job({}, bilder, "Markt Nord", None)
+                    erg["angebote"] = app.q("SELECT produkt, preis, alt_preis FROM angebote")
+                else:
+                    erg["ergebnis"] = app.foto_rezept_job({}, bilder)
             else:
                 heute, bis = app.heute(), (dt.date.today() + dt.timedelta(days=5)).isoformat()
                 for i, (laden, produkt, packung, preis, alt) in enumerate(angebotszeilen(s)):
@@ -231,20 +242,20 @@ def lauf(name, nr, modell):
     return erg
 
 
-def auswerten(antworten):
+def auswerten(antworten, satz="grund"):
     zeilen = []
-    for nr, titel, situation, fn in PRUEFUNGEN:
+    for nr, titel, situation, fn in SAETZE[satz][1]:
         gut, alle, gruende, technik = 0, 0, [], 0
         for a in (a for a in antworten if a["situation"] == situation):
             if a["technik_fehler"]:
                 technik += 1
                 continue
             alle += 1
-            if a["ki_fehler"] and "foto" not in SITUATIONEN[situation]:
+            if a["ki_fehler"] and "foto" not in ALLE[situation]:
                 grund = a["ki_fehler"]
             else:
                 try:
-                    grund = fn(SITUATIONEN[situation], a)
+                    grund = fn(ALLE[situation], a)
                 except (KeyError, TypeError, AttributeError) as e:
                     grund = f"Antwort hat nicht das verlangte Format ({e!r})"
             gut += grund is None
@@ -263,7 +274,7 @@ def ausgeben(zeilen, antworten):
     print(f"\nGesamt: {gut} von {alle} Prüfungen bestanden" + (f" ({100 * gut / alle:.0f} %)" if alle else ""))
     dauer = defaultdict(list)
     for a in antworten:
-        dauer["Foto" if "foto" in a["situation"] else "Rezepte"].append(a["sekunden"])
+        dauer["Foto" if "foto" in ALLE[a["situation"]] else "Rezepte"].append(a["sekunden"])
         if a["technik_fehler"]:
             print("Technikfehler:", a["situation"], a["lauf"], a["technik_fehler"][:200])
     print("Dauer je Aufruf:", ", ".join(f"{k} {min(v)}–{max(v)} s" for k, v in dauer.items()))
@@ -274,26 +285,28 @@ def main():
     p.add_argument("--laeufe", type=int, default=3)
     p.add_argument("--modell", default=app.DEFAULT_CONFIG["claude_modell"])
     p.add_argument("--parallel", type=int, default=9)
-    p.add_argument("--nur", nargs="*", choices=SITUATIONEN, default=list(SITUATIONEN))
+    p.add_argument("--nur", nargs="*", choices=ALLE)
+    p.add_argument("--satz", choices=SAETZE, default="grund")
     p.add_argument("--name", default="messung")
     p.add_argument("--auswerten")
     a = p.parse_args()
     if a.auswerten:
         with open(a.auswerten, encoding="utf-8") as f:
-            antworten = json.load(f)["antworten"]
-        return ausgeben(auswerten(antworten), antworten)
+            d = json.load(f)
+        return ausgeben(auswerten(d["antworten"], d.get("satz", "grund")), d["antworten"])
+    situationen = a.nur or list(SAETZE[a.satz][0])
     antworten = []
     with ProcessPoolExecutor(a.parallel) as pool:
-        laufend = [pool.submit(lauf, s, i + 1, a.modell) for i in range(a.laeufe) for s in a.nur]
+        laufend = [pool.submit(lauf, s, i + 1, a.modell) for i in range(a.laeufe) for s in situationen]
         for f in as_completed(laufend):
             antworten.append(f.result())
             print(f"{len(antworten)}/{len(laufend)} fertig", file=sys.stderr, flush=True)
-    antworten.sort(key=lambda e: (list(SITUATIONEN).index(e["situation"]), e["lauf"]))
-    zeilen = auswerten(antworten)
+    antworten.sort(key=lambda e: (list(ALLE).index(e["situation"]), e["lauf"]))
+    zeilen = auswerten(antworten, a.satz)
     version = subprocess.run([app.claude_pfad(app.DEFAULT_CONFIG), "--version"], capture_output=True, text=True).stdout.strip()
     datei = os.path.join(HIER, "ergebnisse", f"{dt.date.today().isoformat()}-{a.name}.json")
     with open(datei, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"datum": dt.date.today().isoformat(), "modell": a.modell, "claude_code": version, "laeufe": a.laeufe,
+        json.dump({"datum": dt.date.today().isoformat(), "satz": a.satz, "modell": a.modell, "claude_code": version, "laeufe": a.laeufe,
                    "pruefungen": zeilen, "antworten": antworten}, f, ensure_ascii=False, indent=1)
     ausgeben(zeilen, antworten)
     print("Gespeichert:", os.path.relpath(datei))

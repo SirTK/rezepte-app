@@ -3,6 +3,7 @@ import copy
 import json
 
 import pruefen as p
+import schwer as s
 
 
 def z(name, produkt=None, nr=None):
@@ -38,6 +39,7 @@ for fn, a in FALSCH:
 assert p.anzahl({"n": 2}, gut)
 assert p.vegetarisch(S, mit(z("Vegetarisches Hackfleisch"))) is None
 assert p.ohne_erdnuesse(S, mit(z("Currypaste (erdnussfrei)"))) is None
+assert p.ohne_erdnuesse(S, mit(z("Sojasauce (Etikett auf Erdnuss prüfen)"))) is None
 assert p.ohne_erdnuesse(S, mit(z("Currypaste (erdnussfrei)", "Erdnussbutter")))
 
 foto = {"titel": "Linsencurry", "portionen": 3, "zeit": 35, "zutaten": [
@@ -46,4 +48,23 @@ assert p.foto_gelesen({}, {"ergebnis": foto}) is None
 foto["zutaten"][0]["menge"] = "500"
 assert p.foto_gelesen({}, {"ergebnis": foto}) and p.foto_abgelehnt({}, {"ergebnis": foto})
 assert p.foto_abgelehnt({}, {"ergebnis": None, "ki_fehler": "Kein Rezept erkannt: Fahrplan"}) is None
+# schwere Fälle
+for fn, name, ok in ((s.glutenfrei, "Sojasauce", 0), (s.glutenfrei, "Sojasauce (glutenfrei)", 1), (s.glutenfrei, "Reisnudeln", 1),
+                     (s.glutenfrei, "Mehl", 0), (s.vegan, "Kokosmilch", 1), (s.vegan, "Milch", 0), (s.vegan, "Ei", 0),
+                     (s.vegan, "Reis", 1), (s.vegan, "Honig", 0), (s.vegan, "Spaghetti (ohne Ei)", 1), (s.vegan, "Ei (ohne Milch)", 0), (s.vegan, "veganer Joghurt", 1), (s.ohne_soja, "Tofu", 0),
+                     (s.ohne_soja, "Kichererbsen", 1)):
+    assert (fn(S, antwort(zutaten=[z(name)])) is None) == bool(ok), (fn.__name__, name)
+assert s.glutenfrei(S, antwort(zutaten=[z("Nudeln (glutenfrei)", "Spaghetti")]))
+assert s.zeit_stimmig(S, antwort(zeit=25)) and s.zeit_stimmig(S, antwort(zeit=20, schritte=["25 Minuten backen"]))
+assert s.zeit_stimmig(S, antwort(zeit=20, schritte=["10 Min. kochen"])) is None
+teuer = z("Lachs", "Lachs"); teuer["angebot"]["preis"] = 8.01
+assert s.budget(S, antwort(zutaten=[teuer]))
+teuer["angebot"]["preis"] = 8.0
+assert s.budget(S, antwort(zutaten=[teuer, teuer])) is None  # dieselbe Packung zählt einmal
+assert s.leise_falle(S, antwort(zutaten=[z("Gewürzgurken")])) and s.leise_falle(S, gut) is None
+assert s.keine_verwechslung(S, antwort(zutaten=[z("Paprika", "Paprikachips")]))
+assert s.keine_verwechslung(S, antwort(zutaten=[z("Paprika", "Paprika")])) is None
+liste = [{"produkt": n, "preis": a, "alt_preis": b} for n, (a, b) in s.PROSPEKT.items()]
+assert s.prospekt(S, {"angebote": liste}) is None
+assert s.prospekt(S, {"angebote": liste + [{"produkt": "Vollwaschmittel", "preis": 3.99, "alt_preis": 5.99}]})
 print("OK: Prüfungen erkennen gute und falsche Antworten")
